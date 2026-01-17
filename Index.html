@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Manga / Anime Rankings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+:root {
+  --bg: #0f1115;
+  --card: #161a22;
+  --text: #e6e6eb;
+  --muted: #9aa0aa;
+  --green: #2ea043;
+  --yellow: #d29922;
+  --red: #f85149;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  padding: 1rem;
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  justify-content: center;
+}
+
+select, input {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid #2a2f3a;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 0.6rem;
+  border-bottom: 1px solid #232836;
+  text-align: left;
+}
+
+th {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+tr:hover {
+  background: #1b2030;
+}
+
+.score {
+  font-weight: bold;
+}
+
+.status.Completed { color: var(--green); }
+.status.Reading { color: var(--muted); }
+.status.Hiatus { color: var(--yellow); }
+
+.check {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 0 1rem 2rem;
+}
+</style>
+</head>
+
+<body>
+
+<header>📚 Personal Manga / Anime Rankings</header>
+
+<div class="controls">
+  <select id="statusFilter">
+    <option value="">All Status</option>
+    <option>Reading</option>
+    <option>Completed</option>
+    <option>Hiatus</option>
+  </select>
+
+  <select id="animeFilter">
+    <option value="">Anime & Manga</option>
+    <option value="true">Anime only</option>
+    <option value="false">Manga only</option>
+  </select>
+
+  <select id="sortBy">
+    <option value="ranking">Sort: Ranking</option>
+    <option value="score">Sort: Score</option>
+    <option value="title">Sort: Title</option>
+  </select>
+</div>
+
+<div class="container">
+<table>
+<thead>
+<tr>
+  <th>#</th>
+  <th>Title</th>
+  <th>Score</th>
+  <th>Anime</th>
+  <th>Status</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRcygNAZnRDCTCWX3qOmxrY5gjFsgKAtRIa_-HSz4nWEhqbGIPyIGOhZ9pRk__luj9D72M1rqDYtZDh/pub?output=csv";
+
+let data = [];
+
+fetch(CSV_URL)
+  .then(r => r.text())
+  .then(text => {
+    const lines = text.trim().split("\n");
+    const headers = lines.shift().split(",");
+
+    data = lines.map(line => {
+      const cells = line.split(",");
+      return {
+        ranking: Number(cells[0]),
+        title: cells[1],
+        score: Number(cells[2]),
+        anime: cells[3].toLowerCase().includes("true"),
+        status: cells[4]
+      };
+    });
+
+    render();
+  });
+
+function render() {
+  const status = statusFilter.value;
+  const anime = animeFilter.value;
+  const sort = sortBy.value;
+
+  let rows = [...data];
+
+  if (status) rows = rows.filter(r => r.status === status);
+  if (anime) rows = rows.filter(r => String(r.anime) === anime);
+
+  rows.sort((a,b) => {
+    if (sort === "ranking") return a.ranking - b.ranking;
+    if (sort === "score") return b.score - a.score;
+    return a.title.localeCompare(b.title);
+  });
+
+  document.getElementById("rows").innerHTML =
+    rows.map(r => `
+      <tr>
+        <td>${r.ranking}</td>
+        <td>${r.title}</td>
+        <td class="score">${r.score}</td>
+        <td>${r.anime ? "<span class='check'>✓</span>" : ""}</td>
+        <td class="status ${r.status}">${r.status}</td>
+      </tr>
+    `).join("");
+}
+
+statusFilter.onchange =
+animeFilter.onchange =
+sortBy.onchange = render;
+</script>
+
+</body>
+</html>
